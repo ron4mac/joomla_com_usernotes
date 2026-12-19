@@ -3,7 +3,7 @@
 * @package		com_usernotes
 * @copyright	Copyright (C) 2015-2026 RJCreations. All rights reserved.
 * @license		GNU General Public License version 3 or later; see LICENSE.txt
-* @since		1.6.2
+* @since		1.6.3
 */
 namespace RJCreations\Component\Usernotes\Site\Model;
 
@@ -66,8 +66,18 @@ class UsernotesModel extends ListModel
 
 	public function search ($sterm, $pid, $starred=false, $recent=false)
 	{
-		if ($sterm == '**starred') return $this->starred();
-		if ($sterm == '**recent') return $this->recent();
+		$userID = $this->instanceObj->uid;
+
+		$branches = $this->getItemBranches($pid);
+		$limit = ['I.isParent IS NOT 1'];
+		if ($branches) {
+			$limit[] = 'parentID IN ('.implode(',', $branches).')';
+		}
+		$limit[] = 'I.secured IS NOT 1';
+		$limit[] = '(I.ownerID == \''.$userID.'\' OR I.shared)';
+
+		if ($sterm == '**starred') return $this->starred($limit);
+		if ($sterm == '**recent') return $this->recent($limit);
 
 		if (strpos($sterm, ' OR ') > 0) {
 			$this->smod = '|';
@@ -85,8 +95,6 @@ class UsernotesModel extends ListModel
 			$this->sstrs[] = $sterm;
 		}
 
-		$userID = $this->instanceObj->uid;
-
 		$db = $this->getDatabase();
 
 		$query = $db->getQuery(true);
@@ -96,7 +104,7 @@ class UsernotesModel extends ListModel
 		} else {
 			$query->innerJoin('content AS C','C.contentID=I.contentID');
 		}
-		$query->where(['I.secured IS NOT 1','(I.ownerID == \''.$userID.'\' OR I.shared)']);
+		$query->where($limit);
 		$query->andWhere(['sfunc(C.serial_content)','sfunc(I.title)']);
 		if ($starred) {
 			$query->andWhere(['I.vtotal > 0'])
@@ -119,15 +127,14 @@ class UsernotesModel extends ListModel
 	}
 
 
-	private function starred ()
+	private function starred ($limit)
 	{
-		$userID = $this->instanceObj->uid;
 		$db = $this->getDatabase();
 		$query = $db->getQuery(true);
 		$query->select('I.itemID,I.title,I.isParent,I.parentID,I.shared,I.secured,I.vtotal,I.vcount')
 			->from('notes AS I')
-			->where('I.vcount > 0')
-			->andWhere(['I.secured IS 0','I.ownerID == '.$userID,'I.shared'], 'OR')
+			->where($limit)
+			->andWhere('I.vcount > 0')
 			->order('vavg(I.vtotal,I.vcount) DESC');
 		$db->setQuery($query);
 		$this->logQ($db);
@@ -135,16 +142,14 @@ class UsernotesModel extends ListModel
 	}
 
 
-	private function recent ()
+	private function recent ($limit)
 	{
-		$userID = $this->instanceObj->uid;
 		$db = $this->getDatabase();
 		$query = $db->getQuery(true);
 		$query->select('I.itemID,I.title,I.isParent,I.parentID,I.shared,I.secured,I.vtotal,I.vcount')
 			->from('notes AS I')
-			->where('I.isParent IS NOT 1')
+			->where($limit)
 			->andWhere('I.cdate IS NOT NULL')
-			->andWhere(['I.secured IS 0','I.ownerID == '.$userID,'I.shared'], 'OR')
 			->order('I.cdate DESC');
 		$db->setQuery($query, 0, 20);
 		$this->logQ($db);
@@ -190,6 +195,29 @@ class UsernotesModel extends ListModel
 		return $db->loadObject();
 	}
 
+
+	public function getItemBranches ($iid=null)
+	{
+		$iid = (!empty($iid)) ? $iid : (int) $this->getState('parent.id');
+		if (!$iid) return false;
+		$db = $this->getDatabase();
+		$db->setQuery('SELECT itemID,parentID FROM notes WHERE isParent == 1');
+		$this->logQ($db);
+		$list = $db->loadAssocList();
+		$branches = [$iid];
+		$this->followBranch($iid, $list, $branches);
+		return $branches;
+	}
+
+	private function followBranch ($bid, &$list, &$branches)
+	{
+		foreach ($list as $item) {
+			if ($item['parentID'] == $bid) {
+				$branches[] = $item['itemID'];
+				$this->followBranch($item['itemID'], $list, $branches);
+			}
+		}
+	}
 
 	public function moveItem ($iid, $pid)
 	{
