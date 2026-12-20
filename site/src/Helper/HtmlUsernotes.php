@@ -3,7 +3,7 @@
 * @package		com_usernotes
 * @copyright	Copyright (C) 2015-2026 RJCreations. All rights reserved.
 * @license		GNU General Public License version 3 or later; see LICENSE.txt
-* @since		1.6.2
+* @since		1.6.3
 */
 namespace RJCreations\Component\Usernotes\Site\Helper;
 
@@ -183,15 +183,15 @@ abstract class HtmlUsernotes
 	public static function searchField ($pid, $val='', $ratings=false)
 	{
 		$fact = self::aiUrl('');
-		$r = $ratings ? '<label class="fa-checkbox" title="starred items"><input type="checkbox" name="starred" value="1" aria-label="starred items"><i class="fa fa-star-half-o"></i></label>' : '';
+		$r = $ratings ? '<label class="fa-checkbox" title="starred items"><input class="hidbut" type="submit" name="starred" value="1" aria-label="starred items"><i class="fa fa-star-half-o"></i></label>' : '';
 		return <<<EOD
 <div class="search">
-	<form name="sqry" action="{$fact}" method="POST" onsubmit="return UNote.performSearch(this)">
+	<form name="sqry" action="{$fact}" method="POST" onsubmit="return UNote.performSearch(event,this)">
 		<input type="hidden" name="task" value="search">
 		<input type="hidden" name="pid" value="{$pid}">
+		<input type="submit" name="enter" tabindex="-1" aria-hidden="true" style="position:absolute; left:-9999px; width:1px; height:1px;">
 		<input type="search" name="sterm" size="40" results="0" autosave="true" placeholder="Search..." value="{$val}">{$r}
-		<label class="fa-checkbox" title="recently added"><input type="checkbox" name="recent" value="1" aria-label="recently added"><i class="fa fa-clock-o"></i></label>
-		<input type="submit" style="display: none">
+		<label class="fa-checkbox" title="recently added"><input class="hidbut" type="submit" name="recent" value="1" aria-label="recently added"><i class="fa fa-clock-o"></i></label>
 	</form>
 	<i class="fa fa-info-circle" onclick="UNote.helpDisplay('search')"></i>
 </div>

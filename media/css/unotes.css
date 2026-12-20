@@ -2,7 +2,7 @@
 * @package		com_usernotes
 * @copyright	Copyright (C) 2015-2025 RJCreations. All rights reserved.
 * @license		GNU General Public License version 3 or later; see LICENSE.txt
-* @since		1.6.2
+* @since		1.6.3
 */
 
 /* container */
@@ -27,13 +27,13 @@ div.search form {
 	margin-right: .5rem;
 }
 div.search .fa {
-	color: darkgray;
+	color: #888;
 	cursor: pointer;
 }
 div.search input[type="search"] {
 	margin-right: .5rem;
 }
-.fa-checkbox input[type="checkbox"] {
+.fa-checkbox input[type="submit"] {
 	position: absolute;
 	opacity: 0;
 	width: 0;
@@ -41,9 +41,6 @@ div.search input[type="search"] {
 }
 .fa-checkbox i {
 	font-size: large;
-}
-.fa-checkbox input:checked + i {
-	color: blue;
 }
 
 
@@ -129,6 +126,7 @@ div.search input[type="search"] {
 /* help dialog */
 .rj_hdlog {
 	border: 1px dashed #888;
+	background-color: aliceblue;
 	top: 20%;
 	width: 25%;
 	z-index: 99;

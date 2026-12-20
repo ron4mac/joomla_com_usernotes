@@ -2,7 +2,7 @@
 * @package		com_usernotes
 * @copyright	Copyright (C) 2015-2026 RJCreations. All rights reserved.
 * @license		GNU General Public License version 3 or later; see LICENSE.txt
-* @since		1.6.2
+* @since		1.6.3
 */
 'use strict';
 
@@ -87,11 +87,20 @@
 	};
 
 
-	UNote.performSearch = (aform) => {
+	UNote.performSearch = (evt, aform) => {
 		let sterm = aform.sterm.value.trim();
 		if (sterm==='') {
-			alert(UNote.L.no_sterm);
-			return false;
+			switch (evt.submitter.name) {
+				case 'enter':
+					alert(UNote.L.no_sterm);
+					return false;
+				case 'starred':
+					aform.sterm.value = '**starred';
+					break;
+				case 'recent':
+					aform.sterm.value = '**recent';
+					break;
+			}
 		}
 		return true;
 	};
@@ -402,6 +411,7 @@
 
 	const hdlogclr = (e) => {
 		if (e.target.className=="fa fa-info-circle") return;
+		if (!hdlog) return;
 		hdlog.close();
 		document.body.removeChild(hdlog);
 		hdlog = null;
